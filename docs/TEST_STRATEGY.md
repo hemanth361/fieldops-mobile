@@ -33,6 +33,6 @@
 - Flaky tests are quarantined with an owner and an expiry date, never silently retried forever.
 
 ## Device matrix (CI)
-Android emulator API 34 (Pixel 6 profile) on every push; the full suite (camera, chaos, permissions)
+Android emulator API 34 (Pixel 6 profile), smoke on every push; the full suite (camera, chaos, permissions)
 runs nightly on the same image. An older-OS run (API 29) is planned, not wired yet.
 Real-device clouds (BrowserStack / Sauce) are supported by config, not run by default.
