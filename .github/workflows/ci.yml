@@ -1,0 +1,127 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "30 20 * * *"   # nightly full device regression (02:00 IST)
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: "Device suite"
+        default: smoke
+        type: choice
+        options: [smoke, full]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: backend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -e ".[dev]"
+      - run: ruff check . && ruff format --check .
+      - run: pytest -q
+
+  app:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: app } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm, cache-dependency-path: app/package-lock.json }
+      - run: npm ci --legacy-peer-deps
+      - run: npx tsc --noEmit
+      # coverage gate on core only: ts-jest (core) and babel (ui) instrument the same files differently and
+      # merged maps under-report branches (BUILD_LOG 2026-12-29)
+      - run: npx jest --selectProjects core --coverage --ci --reporters=default --reporters=jest-junit
+        env: { JEST_JUNIT_OUTPUT_DIR: reports, JEST_JUNIT_OUTPUT_NAME: core.xml }
+      - run: npx jest --selectProjects ui --ci --reporters=default --reporters=jest-junit
+        env: { JEST_JUNIT_OUTPUT_DIR: reports, JEST_JUNIT_OUTPUT_NAME: ui.xml }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: jest-reports, path: "app/reports\napp/coverage/lcov.info" }
+
+  e2e-framework:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -e "e2e/appium[dev]" -e backend
+      - run: ruff check e2e/appium
+      - run: cd e2e/appium && pytest -q          # framework unit + live-backend tests
+      - run: cd e2e/appium && pytest tests --collect-only -q   # device suites import and every locator resolves
+
+  android-e2e:
+    needs: [backend, app, e2e-framework]
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM (hardware acceleration for the emulator)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm, cache-dependency-path: app/package-lock.json }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build e2e release APK
+        working-directory: app
+        env: { APP_VARIANT: e2e, EXPO_PUBLIC_API_URL: "http://10.0.2.2:8000", NODE_ENV: production }
+        run: |
+          npm ci --legacy-peer-deps
+          npx expo prebuild --platform android --no-install
+          cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
+      - name: Install test tooling
+        run: |
+          pip install -e backend -e "e2e/appium[dev]"
+          npm install -g appium@2 && appium driver install uiautomator2
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+      - name: AVD cache
+        uses: actions/cache@v4
+        id: avd
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-34-pixel6
+      - name: Create AVD snapshot
+        if: steps.avd.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
+          disable-animations: true
+          script: echo "snapshot created"
+      - name: Device tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
+          disable-animations: true
+          script: bash e2e/ci/run-android-e2e.sh ${{ (github.event_name == 'schedule' && 'full') || inputs.suite || 'smoke' }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: device-artifacts
+          path: e2e/artifacts
+          retention-days: 14
