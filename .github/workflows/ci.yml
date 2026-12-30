@@ -59,12 +59,49 @@ jobs:
       - run: cd e2e/appium && pytest -q          # framework unit + live-backend tests
       - run: cd e2e/appium && pytest tests --collect-only -q   # device suites import and every locator resolves
 
-  android-e2e:
-    needs: [backend, app, e2e-framework]
+  android-build:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - name: APK cache (same app sources, same APK)
+        uses: actions/cache@v4
+        id: apk
+        with:
+          path: app-e2e.apk
+          key: apk-e2e-v1-${{ hashFiles('app/**', '!app/**/__tests__/**') }}  # bump v1 when the build step changes
+      - uses: actions/setup-java@v4
+        if: steps.apk.outputs.cache-hit != 'true'
+        with: { distribution: temurin, java-version: 17 }
+      - uses: actions/setup-node@v4
+        if: steps.apk.outputs.cache-hit != 'true'
+        with: { node-version: 20, cache: npm, cache-dependency-path: app/package-lock.json }
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.apk.outputs.cache-hit != 'true'
+      - name: Build e2e release APK
+        if: steps.apk.outputs.cache-hit != 'true'
+        working-directory: app
+        env: { APP_VARIANT: e2e, EXPO_PUBLIC_API_URL: "http://10.0.2.2:8000", NODE_ENV: production }
+        run: |
+          npm ci --legacy-peer-deps --include=dev
+          npx expo prebuild --platform android --no-install
+          (cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64)
+          cp android/app/build/outputs/apk/release/app-release.apk ../app-e2e.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: app-e2e-apk, path: app-e2e.apk, retention-days: 14, if-no-files-found: error }
+
+  android-e2e:
+    name: android-e2e (${{ matrix.tool }})
+    needs: [backend, app, e2e-framework, android-build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: { tool: [maestro, appium] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: app-e2e-apk }
       - name: Enable KVM (hardware acceleration for the emulator)
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -72,22 +109,16 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: actions/setup-node@v4
-        with: { node-version: 20, cache: npm, cache-dependency-path: app/package-lock.json }
+        with: { node-version: 20 }
       - uses: actions/setup-python@v5
         with: { python-version: "3.12", cache: pip }
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Build e2e release APK
-        working-directory: app
-        env: { APP_VARIANT: e2e, EXPO_PUBLIC_API_URL: "http://10.0.2.2:8000", NODE_ENV: production }
-        run: |
-          npm ci --legacy-peer-deps
-          npx expo prebuild --platform android --no-install
-          cd android && ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
-      - name: Install test tooling
-        run: |
-          pip install -e backend -e "e2e/appium[dev]"
-          npm install -g appium@2 && appium driver install uiautomator2
-          curl -fsSL "https://get.maestro.mobile.dev" | bash
+      - run: pip install -e backend -e "e2e/appium[dev]"
+      # pinned together: the newest uiautomator2 driver needs a newer Appium major than the server installed here
+      - if: matrix.tool == 'appium'
+        run: npm install -g appium@2.19.0 && appium driver install uiautomator2@4.2.9
+      - if: matrix.tool == 'maestro'
+        run: curl -fsSL "https://get.maestro.mobile.dev" | bash
+        env: { MAESTRO_VERSION: 2.14.0 }
       - name: AVD cache
         uses: actions/cache@v4
         id: avd
@@ -95,7 +126,7 @@ jobs:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-34-pixel6
+          key: avd-34-pixel6-camera-emulated
       - name: Create AVD snapshot
         if: steps.avd.outputs.cache-hit != 'true'
         uses: reactivecircus/android-emulator-runner@v2
@@ -110,6 +141,7 @@ jobs:
           script: echo "snapshot created"
       - name: Device tests
         uses: reactivecircus/android-emulator-runner@v2
+        env: { APK: "${{ github.workspace }}/app-e2e.apk" }
         with:
           api-level: 34
           arch: x86_64
@@ -118,10 +150,10 @@ jobs:
           force-avd-creation: false
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
           disable-animations: true
-          script: bash e2e/ci/run-android-e2e.sh ${{ (github.event_name == 'schedule' && 'full') || inputs.suite || 'smoke' }}
+          script: bash e2e/ci/run-android-e2e.sh ${{ matrix.tool }} ${{ (github.event_name == 'schedule' && 'full') || inputs.suite || 'smoke' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: device-artifacts
+          name: device-artifacts-${{ matrix.tool }}
           path: e2e/artifacts
           retention-days: 14

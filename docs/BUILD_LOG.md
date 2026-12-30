@@ -15,3 +15,10 @@
   - Soak finding: under 60% upload failures, photos reached maxAttempts and dead-lettered, and the technician had no way to retry an op as-is. Added `Outbox.retry` (same op id, same idempotency key) and a Try again button; also found that `replaceDead` on a photo would orphan the reading's local reference, fixed by moving the reference to the new op id.
   - CI finding: the emulator ran with `-camera-back none` in both the snapshot and the test step, so camera tests could only fail on CI. Both now use `emulated` (they must match, or the AVD snapshot is not reused).
   - Totals: backend 40, app core 130 (97.8% statements / 91% branches), app UI 32, e2e framework 25, 37 device tests collected, 6 Maestro flows (camera flow nightly). tsc and ruff clean. Device runs still unverified until the repo is pushed.
+- 2026-12-30 M9 published. All local suites green before the push (backend 40, core 130, UI 32, framework 25, 37 device tests collected). Fixed by reading the never-run device path while the first CI run was building:
+  - `appium driver install uiautomator2` now resolves to a driver that needs a newer Appium major than `appium@2`. Both are pinned (2.19.0 + 4.2.9).
+  - Maestro's JS sandbox has no `java.lang.Thread`, so the "wait for the reading" script could only throw. The wait moved to a long-poll endpoint in the test control plane.
+  - Three test-isolation bugs only a full device run would show: a 1 s token TTL stayed on for every later test, and two request-count assertions counted other tests' calls. Each device test now resets the backend (D12).
+  - Seed dates were fixed, so usage warnings would have changed by themselves in about six months. They are relative now.
+  - The CI script's cleanup could run `kill 0` and signal its whole process group.
+  - CI: APK build is its own cached job; Maestro and Appium run in parallel on separate emulators.

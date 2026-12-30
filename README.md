@@ -58,6 +58,7 @@ cd e2e/appium && pip install -e ".[dev]" -e ../../backend && pytest -q
 
 # device suites (emulator running, Appium 2 with uiautomator2, backend on :8000)
 APP_VARIANT=e2e npx expo run:android --variant release      # from app/
+npm i -g appium@2.19.0 && appium driver install uiautomator2@4.2.9
 appium --allow-insecure=adb_shell &
 cd e2e/appium && E2E_APP_ID=com.example.fieldops.e2e pytest tests -m "device and smoke"
 maestro test e2e/maestro/flows -e APP_ID=com.example.fieldops.e2e -e API_URL=http://127.0.0.1:8000
