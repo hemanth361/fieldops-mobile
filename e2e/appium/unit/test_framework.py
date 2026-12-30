@@ -241,7 +241,12 @@ class FakeDriver:
 def test_today_screen_reads_rows_and_pending_badge():
     # as on a device: the badge is a pressable container, so its words are in content-desc and text is empty
     d = FakeDriver(
-        [El("today.screen"), El("today.row.wo-2"), El("today.row.wo-1"), El("today.syncBadge", label="3 waiting to sync")]
+        [
+            El("today.screen"),
+            El("today.row.wo-2"),
+            El("today.row.wo-1"),
+            El("today.syncBadge", label="3 waiting to sync"),
+        ]
     )
     t = TodayScreen(d, "android", timeout_s=0.5)
     assert t.wait_loaded() is t

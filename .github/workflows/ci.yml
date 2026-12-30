@@ -97,7 +97,9 @@ jobs:
     timeout-minutes: 60
     strategy:
       fail-fast: false
-      matrix: { tool: [maestro, appium] }
+      matrix:
+        # the full suite is sharded over three emulators; appium-NofM is parsed by run-android-e2e.sh
+        tool: ${{ fromJSON((github.event_name == 'schedule' || inputs.suite == 'full') && '["maestro", "appium-1of3", "appium-2of3", "appium-3of3"]' || '["maestro", "appium"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -114,7 +116,7 @@ jobs:
         with: { python-version: "3.12", cache: pip }
       - run: pip install -e backend -e "e2e/appium[dev]"
       # pinned together: the newest uiautomator2 driver needs a newer Appium major than the server installed here
-      - if: matrix.tool == 'appium'
+      - if: startsWith(matrix.tool, 'appium')
         run: npm install -g appium@2.19.0 && appium driver install uiautomator2@4.2.9
       - if: matrix.tool == 'maestro'
         run: curl -fsSL "https://get.maestro.mobile.dev" | bash

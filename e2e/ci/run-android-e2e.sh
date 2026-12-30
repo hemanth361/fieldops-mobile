@@ -4,7 +4,7 @@
 # share state (backend, Appium server, traps) lives in this one script instead.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-TOOL="${1:?maestro or appium}"
+TOOL="${1:?maestro, appium or appium-<n>of<total>}"
 SUITE="${2:-smoke}"   # smoke | full
 BACKEND_PID="" APPIUM_PID=""
 ART="$ROOT/e2e/artifacts"
@@ -23,6 +23,10 @@ adb wait-for-device
 until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done
 until adb shell pm list packages >/dev/null 2>&1; do sleep 2; done
 for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global "$k" 0; done
+# On a cold emulator the launcher can stall and Android puts "Pixel Launcher isn't responding" on top of the app,
+# which fails every test after it. An app crash still fails its test: the app is gone, dialog or not.
+adb shell settings put global hide_error_dialogs 1
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null
 adb shell settings put system screen_off_timeout 1800000
 adb shell svc power stayon true
 adb install -r -g "${APK:-$ROOT/app/android/app/build/outputs/apk/release/app-release.apk}"
@@ -54,6 +58,13 @@ wait_http http://127.0.0.1:4723/status
 export E2E_APP_ID=com.example.fieldops.e2e E2E_API_URL=http://127.0.0.1:8000 E2E_ARTIFACTS="$ART/appium"
 MARK="device and smoke"; [ "$SUITE" = "full" ] && MARK="device"
 cd "$ROOT/e2e/appium"
-python -m pytest tests -m "$MARK" -p no:cacheprovider --junitxml="$ART/appium-junit.xml" \
+# shard = every total-th test file, so a new file always lands in some shard
+FILES=(tests/test_*.py)
+if [[ "$TOOL" =~ ^appium-([0-9]+)of([0-9]+)$ ]]; then
+  N=${BASH_REMATCH[1]} TOTAL=${BASH_REMATCH[2]} ALL=("${FILES[@]}") FILES=()
+  for i in "${!ALL[@]}"; do (( i % TOTAL == N - 1 )) && FILES+=("${ALL[$i]}"); done
+fi
+echo "files: ${FILES[*]}"
+python -m pytest "${FILES[@]}" -m "$MARK" -p no:cacheprovider --junitxml="$ART/appium-junit.xml" \
   --reruns 1 --only-rerun "WaitTimeout" -ra
 echo "::endgroup::"
