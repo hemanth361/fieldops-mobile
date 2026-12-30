@@ -186,7 +186,8 @@ def test_driver_does_not_retry_config_errors():
 
 # ------------------------------------------------------------------ screen objects against a fake driver
 class El:
-    def __init__(self, rid, text="", enabled=True):
+    def __init__(self, rid, text="", enabled=True, label=""):
+        self.label = label
         self.rid, self.text, self._enabled, self.clicked, self.keys = rid, text, enabled, 0, []
 
     def click(self):
@@ -202,7 +203,7 @@ class El:
         self.keys.append(k)
 
     def get_attribute(self, name):
-        return self.rid
+        return self.label if name == "content-desc" else self.rid
 
 
 class FakeDriver:
@@ -238,8 +239,9 @@ class FakeDriver:
 
 
 def test_today_screen_reads_rows_and_pending_badge():
+    # as on a device: the badge is a pressable container, so its words are in content-desc and text is empty
     d = FakeDriver(
-        [El("today.screen"), El("today.row.wo-2"), El("today.row.wo-1"), El("today.syncBadge", "3 waiting to sync")]
+        [El("today.screen"), El("today.row.wo-2"), El("today.row.wo-1"), El("today.syncBadge", label="3 waiting to sync")]
     )
     t = TodayScreen(d, "android", timeout_s=0.5)
     assert t.wait_loaded() is t

@@ -27,3 +27,7 @@
   - The offline Maestro flow failed on that bug and left airplane mode on, which failed the next flow too. It now restores the network in `onFlowComplete`.
   - The Appium camera helper sent its fallback key before the camera app had opened and then never pressed the shutter. It waits for the shutter now, and shoots again if a tap is swallowed.
   - The login title sat under the status bar; the screen now uses the safe-area inset.
+- 2026-12-30 Second emulator run (52785675252): Save fixed on the device; all 5 Maestro smoke flows and 3 of 4 Appium smoke tests pass, including camera to upload to linked reading. Then:
+  - The last smoke failure was in the framework: a pressable badge has empty `text`; its words are in `content-desc`. The fake driver in the unit test had put them in `text`, so it agreed with the bug. Both fixed.
+  - Product bug found by reading the rejected-reading test against the Today screen: a reading the server refuses is not "pending", so the badge disappeared and nothing in the app led to the screen that explains it. Today now shows a separate "Not accepted" badge.
+  - Product bug found by reading the scheduler: retries ran on a fixed 30 s timer, so backoff, Retry-After and the immediate retry after a merge never set the timing. The timer now follows the outbox, at least 1 s apart, and stays slow when the session has expired. 2 of the 4 new tests failed before the fix.

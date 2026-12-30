@@ -53,7 +53,9 @@ class Screen:
         el.send_keys(text)
 
     def text(self, key: str, qualifier: str | None = None) -> str:
-        return self.find(key, qualifier).text or ""
+        """Visible text, or the spoken label: a pressable container has no text of its own, its child does."""
+        el = self.find(key, qualifier)
+        return el.text or el.get_attribute("content-desc" if self.platform == "android" else "label") or ""
 
     def enabled(self, key: str, qualifier: str | None = None) -> bool:
         return self.find(key, qualifier).is_enabled()
