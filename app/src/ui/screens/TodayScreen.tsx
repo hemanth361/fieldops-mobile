@@ -14,7 +14,7 @@ export function TodayScreen({ onOpen, onSync, onLogout }: { onOpen: (id: string)
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const online = svc.net.isOnline();
-  const pending = svc.outbox.stats().pending;
+  const { pending, dead } = svc.outbox.stats();
 
   const load = useCallback(async () => {
     if (!svc.net.isOnline()) return; // cached list stays on screen
@@ -43,6 +43,12 @@ export function TodayScreen({ onOpen, onSync, onLogout }: { onOpen: (id: string)
         <Text testID={T.today.offlineBanner} style={[s.banner, { backgroundColor: '#FFF4E0', color: colors.warn }]} accessibilityLiveRegion="polite">
           {t('today.offline')}
         </Text>
+      ) : null}
+      {dead > 0 ? (
+        // rejected work is not "pending": without this the technician would never learn a reading was refused
+        <Pressable testID={T.today.deadBadge} onPress={onSync} accessibilityRole="button" accessibilityLabel={t('today.dead', { n: dead })}>
+          <Text style={[s.banner, { backgroundColor: '#FDECEA', color: colors.danger }]}>{t('today.dead', { n: dead })}</Text>
+        </Pressable>
       ) : null}
       {pending > 0 ? (
         <Pressable testID={T.today.syncBadge} onPress={onSync} accessibilityRole="button" accessibilityLabel={t('today.pending', { n: pending })}>

@@ -12,6 +12,7 @@ const en = {
   'today.retry': 'Try again',
   'today.offline': 'Offline. Changes are saved on the phone and will sync automatically.',
   'today.pending': '{n} waiting to sync',
+  'today.dead': 'Not accepted: {n}. Tap to review.',
   'today.logout': 'Sign out',
   'order.record': 'Record reading',
   'order.notes': 'Site notes',

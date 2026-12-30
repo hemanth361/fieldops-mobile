@@ -154,6 +154,18 @@ export class Outbox {
     return out;
   }
 
+  /** How long until something can be sent (null: nothing can, e.g. all blocked behind a dead op). */
+  nextDueInMs(): number | null {
+    const seen = new Set<string>();
+    let at: number | null = null;
+    for (const op of this.ops) {
+      if (seen.has(op.workOrderId)) continue; // only the first undelivered op of an order can go out
+      seen.add(op.workOrderId);
+      if (op.state === 'pending') at = Math.min(at ?? Infinity, op.nextAttemptAt);
+    }
+    return at === null ? null : Math.max(at - this.clock.now(), this.breaker.msUntilProbe(), 0);
+  }
+
   async drain(transport: SyncTransport): Promise<DrainReport> {
     const report: DrainReport = { sent: 0, applied: 0, retrying: 0, dead: 0 };
     if (this.draining) return { ...report, skippedReason: 'busy' };

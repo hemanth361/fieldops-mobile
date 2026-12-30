@@ -82,6 +82,19 @@ describe('TodayScreen', () => {
     expect(backend.requests).toEqual([]);
   });
 
+  it('a rejected reading is visible on Today and leads to the sync screen', async () => {
+    const { services } = await makeServices();
+    await services.orders.refresh(NOW);
+    await services.outbox.enqueue('reading', 'wo-1', { work_order_id: 'wo-1', value: 1 });
+    await services.outbox.drain({ sendBatch: async (ops) => ops.map((o) => ({ op_id: o.op_id, status: 422, body: { detail: 'lower than previous' } })) });
+    const onSync = jest.fn();
+    renderWith(services, <TodayScreen onOpen={noop} onSync={onSync} onLogout={noop} />);
+    expect(screen.queryByTestId(T.today.syncBadge)).toBeNull(); // nothing is waiting, so the pending badge cannot be the way in
+    fireEvent.press(screen.getByTestId(T.today.deadBadge));
+    expect(onSync).toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByTestId(T.today.list).props.refreshControl.props.refreshing).toBe(false));
+  });
+
   it('pending badge reflects the outbox and the row shows the optimistic status', async () => {
     const { services, net } = await makeServices();
     await services.orders.refresh(NOW);

@@ -7,8 +7,10 @@ export interface Connectivity {
 
 /**
  * When to drain: on reconnect, on app foreground, after every enqueue, and on a timer while ops are pending.
- * The timer is the safety net; the triggers are what make sync feel instant when signal returns.
+ * The timer follows the outbox (backoff, Retry-After, breaker cooldown), with a fixed interval as the safety net.
  */
+const MIN_DELAY_MS = 1_000; // full jitter may pick 0 ms: never turn a failing server into a tight loop
+
 export class SyncScheduler {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private unsub: (() => void) | null = null;
@@ -47,6 +49,9 @@ export class SyncScheduler {
   private schedule() {
     if (this.timer) clearTimeout(this.timer);
     if (!this.outbox.stats().pending) return;
-    this.timer = setTimeout(() => void this.kick(), this.intervalMs);
+    // a signed-out app cannot send anything: do not wake up every second for it
+    const due = this.last?.skippedReason === 'session_expired' ? null : this.outbox.nextDueInMs();
+    const delay = due === null ? this.intervalMs : Math.min(this.intervalMs, Math.max(MIN_DELAY_MS, due));
+    this.timer = setTimeout(() => void this.kick(), delay);
   }
 }

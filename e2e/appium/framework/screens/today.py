@@ -37,5 +37,8 @@ class TodayScreen(Screen):
     def open_sync(self) -> None:
         self.tap("today.syncBadge")
 
+    def open_rejected(self) -> None:
+        self.tap("today.deadBadge")
+
     def sign_out(self) -> None:
         self.scroll_to("today.logout").click()

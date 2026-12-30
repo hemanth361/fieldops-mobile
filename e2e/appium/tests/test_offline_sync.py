@@ -81,7 +81,7 @@ def test_rejected_reading_lands_in_needs_attention(ui, backend, signed_in):
     ui.reading.save()
     ui.order.wait_loaded()
     device_back(ui)
-    ui.today.open_sync()
+    ui.today.open_rejected()
     sync = ui.sync.wait_loaded()
     until(lambda: sync.dead() == 1, "dead-letter count 1", 30)
     sync.discard(oid)
