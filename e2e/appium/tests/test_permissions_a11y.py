@@ -10,11 +10,11 @@ def test_camera_denied_still_allows_saving(ui, device, backend, signed_in):
     ui.order.wait_loaded().record_reading()
     r = ui.reading.wait_loaded()
     r.tap("reading.photo")
-    device.d.back()  # dismiss the system permission dialog if one appears
+    device.deny_permission_dialog()
     r.find("reading.cameraDenied")
     assert not r.exists("reading.openSettings")  # the OS can still ask: no detour to Settings
     r.enter("4790.5")
-    assert r.can_save()
+    r.wait_can_save()
 
 
 def test_camera_blocked_offers_settings(ui, device, signed_in):
@@ -39,7 +39,7 @@ def test_large_font_keeps_primary_action_reachable(ui, device, signed_in):
         r = ui.reading.wait_loaded()
         r.enter("4790.5")
         r.scroll_to("reading.submit")
-        assert r.can_save()
+        r.wait_can_save()
     finally:
         device.font_scale(1.0)
 

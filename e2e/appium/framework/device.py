@@ -8,6 +8,8 @@ from __future__ import annotations
 import time
 from typing import Any
 
+from .waits import until
+
 
 class NotSupported(RuntimeError):
     pass
@@ -92,6 +94,14 @@ class Device:
     def reset_permission_flags(self, permission: str) -> None:
         self._android_only("reset_permission_flags")
         self.shell("pm", "clear-permission-flags", self.app_id, permission, "user-set", "user-fixed")
+
+    def deny_permission_dialog(self, timeout_s: float = 15) -> None:
+        """Press "Don't allow". Not the same as pressing back: that dismisses the dialog without an answer."""
+        self._android_only("deny_permission_dialog")
+        from appium.webdriver.common.appiumby import AppiumBy
+
+        deny = "com.android.permissioncontroller:id/permission_deny_button"
+        until(lambda: self.d.find_element(AppiumBy.ID, deny), "the permission dialog", timeout_s).click()
 
     # ------------------------------------------------------------ camera
     # Shutter/confirm ids of the camera apps found on emulator images. Vendor apps differ; extend, don't guess.

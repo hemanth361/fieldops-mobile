@@ -52,4 +52,5 @@ def scroll_into_view(test_id: str) -> tuple[str, str]:
 
 
 def _re(s: str) -> str:
-    return "".join("\\\\" + c if c in ".^$*+?()[]{}|\\" else c for c in s)
+    # ids are [A-Za-z0-9.-] only; a character class needs no backslashes, which UiSelector strings would unescape
+    return s.replace(".", "[.]")

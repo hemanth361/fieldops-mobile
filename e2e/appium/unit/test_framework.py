@@ -74,7 +74,7 @@ def test_platform_strategies():
     )
     assert locators.by("login.submit", "ios") == ("accessibility id", "login.submit")
     how, what = locators.by_prefix("today.row.", "android")
-    assert how == "-android uiautomator" and 'resourceIdMatches("^today\\\\.row\\\\..*")' in what
+    assert how == "-android uiautomator" and 'resourceIdMatches("^today[.]row[.].*")' in what
 
 
 def test_every_screen_object_key_exists_in_the_app():
@@ -220,7 +220,7 @@ class FakeDriver:
             return [self.elements[m.group(1)]] if m.group(1) in self.elements else []
         m = re.search(r'resourceIdMatches\("\^(.+)\.\*"\)', what)
         if m:
-            prefix = m.group(1).replace("\\\\", "")
+            prefix = m.group(1).replace("[.]", ".")
             return [e for k, e in self.elements.items() if k.startswith(prefix)]
         return []
 

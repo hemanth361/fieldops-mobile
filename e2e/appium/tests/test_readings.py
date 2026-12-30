@@ -17,7 +17,7 @@ def test_valid_reading_reaches_backend(ui, backend, signed_in):
     oid = tech.orders[0]["id"]
     r = _open_reading(ui, oid)
     r.enter("4790.5")
-    assert r.issues() == []
+    r.wait_accepted()
     r.save()
     ui.order.wait_loaded()
     from framework.waits import until
@@ -34,7 +34,7 @@ def test_hard_errors_block_save(ui, signed_in, value, issue):
     tech = signed_in()
     r = _open_reading(ui, tech.orders[0]["id"])
     r.enter(value)
-    assert issue in r.issues()
+    r.wait_issues(issue)
     assert not r.can_save()
 
 
@@ -43,7 +43,7 @@ def test_decimal_shift_needs_confirmation_and_reason(ui, backend, signed_in):
     oid = tech.orders[0]["id"]
     r = _open_reading(ui, oid)
     r.enter("47905")
-    assert r.issues() == ["possible_decimal_shift"]
+    r.wait_issues("possible_decimal_shift")
     assert not r.can_save()
     r.confirm("possible_decimal_shift")
     assert not r.can_save()
@@ -60,7 +60,7 @@ def test_rollover_reading_is_accepted(ui, backend, signed_in):
     tech = signed_in(o)
     r = _open_reading(ui, tech.orders[0]["id"])
     r.enter("139.5")
-    assert r.issues() == ["rollover"]
+    r.wait_issues("rollover")
 
 
 @pytest.mark.android_only

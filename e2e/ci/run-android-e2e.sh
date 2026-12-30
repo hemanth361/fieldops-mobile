@@ -66,5 +66,5 @@ if [[ "$TOOL" =~ ^appium-([0-9]+)of([0-9]+)$ ]]; then
 fi
 echo "files: ${FILES[*]}"
 python -m pytest "${FILES[@]}" -m "$MARK" -p no:cacheprovider --junitxml="$ART/appium-junit.xml" \
-  --reruns 1 --only-rerun "WaitTimeout" -ra
+  --reruns 1 --only-rerun "WaitTimeout" --only-rerun "root AccessibilityNodeInfo" -ra
 echo "::endgroup::"
