@@ -1,0 +1,61 @@
+{
+  "login": {
+    "screen": "login.screen",
+    "username": "login.username",
+    "password": "login.password",
+    "submit": "login.submit",
+    "error": "login.error"
+  },
+  "today": {
+    "screen": "today.screen",
+    "list": "today.list",
+    "row": "today.row",
+    "empty": "today.empty",
+    "error": "today.error",
+    "retry": "today.retry",
+    "syncBadge": "today.syncBadge",
+    "offlineBanner": "today.offlineBanner",
+    "logout": "today.logout"
+  },
+  "order": {
+    "screen": "order.screen",
+    "address": "order.address",
+    "status": "order.status",
+    "priority": "order.priority",
+    "meterSerial": "order.meterSerial",
+    "lastReading": "order.lastReading",
+    "action": "order.action",
+    "recordReading": "order.recordReading",
+    "notes": "order.notes",
+    "saveNotes": "order.saveNotes",
+    "dispatchUpdated": "order.dispatchUpdated",
+    "notFound": "order.notFound"
+  },
+  "reading": {
+    "screen": "reading.screen",
+    "input": "reading.input",
+    "consumption": "reading.consumption",
+    "issue": "reading.issue",
+    "confirm": "reading.confirm",
+    "reason": "reading.reason",
+    "photo": "reading.photo",
+    "submit": "reading.submit",
+    "saved": "reading.saved",
+    "photoPreview": "reading.photoPreview",
+    "photoRemove": "reading.photoRemove",
+    "photoError": "reading.photoError",
+    "cameraDenied": "reading.cameraDenied",
+    "openSettings": "reading.openSettings"
+  },
+  "sync": {
+    "screen": "sync.screen",
+    "pending": "sync.pending",
+    "dead": "sync.dead",
+    "breaker": "sync.breaker",
+    "syncNow": "sync.syncNow",
+    "deadRow": "sync.deadRow",
+    "discard": "sync.discard",
+    "lastResult": "sync.lastResult",
+    "retry": "sync.retry"
+  }
+}

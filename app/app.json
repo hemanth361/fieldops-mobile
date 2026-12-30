@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "FieldOps",
+    "slug": "fieldops-mobile",
+    "version": "0.1.0",
+    "scheme": "fieldops",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "com.example.fieldops",
+      "permissions": ["CAMERA"],
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [{ "scheme": "https", "host": "fieldops.example.com", "pathPrefix": "/orders" }],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
+    },
+    "ios": {
+      "bundleIdentifier": "com.example.fieldops",
+      "associatedDomains": ["applinks:fieldops.example.com"],
+      "infoPlist": { "NSCameraUsageDescription": "Photograph the meter register as evidence for the reading." }
+    },
+    "plugins": [["expo-image-picker", { "cameraPermission": "Photograph the meter register as evidence for the reading." }]]
+  }
+}
