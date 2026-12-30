@@ -1,0 +1,11 @@
+appId: ${APP_ID}
+tags: [smoke]
+---
+- runFlow: _login.yaml
+- openLink: "fieldops://order/${output.order}"
+- assertVisible:
+    id: "order.screen"
+# a malformed link is ignored by the allow-list parser: no crash, no navigation
+- openLink: "fieldops://order/../../etc"
+- assertVisible:
+    id: "order.screen"

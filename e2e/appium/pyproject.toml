@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fieldops-e2e"
+version = "0.1.0"
+description = "Appium (Python) end-to-end framework for the FieldOps mobile app"
+requires-python = ">=3.10"
+dependencies = ["Appium-Python-Client>=4.0", "pytest>=8", "requests>=2.31", "pytest-rerunfailures>=14"]
+
+[project.optional-dependencies]
+dev = ["ruff>=0.6", "pytest-xdist>=3.5"]
+
+[tool.setuptools]
+packages = ["framework", "framework.screens"]
+
+[tool.pytest.ini_options]
+testpaths = ["unit"]
+markers = [
+  "device: needs an emulator/simulator and Appium server",
+  "smoke: critical path, runs on every push",
+  "android_only: uses Android-only device control",
+  "camera: drives the system camera (emulator needs -camera-back emulated)",
+  "quarantine(owner, until, issue): known-flaky test with an owner and an expiry date",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+ignore = ["E501"]

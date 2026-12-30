@@ -1,0 +1,31 @@
+appId: ${APP_ID}
+tags: [smoke]
+---
+- runFlow: _login.yaml
+- setAirplaneMode: enabled
+- extendedWaitUntil:
+    visible:
+      id: "today.offlineBanner"
+    timeout: 15000
+- tapOn:
+    id: "today.row.${output.order}"
+- tapOn:
+    id: "order.recordReading"
+- tapOn:
+    id: "reading.input"
+- inputText: "4790.5"
+- hideKeyboard
+- tapOn:
+    id: "reading.submit"
+- back
+- assertVisible:
+    id: "today.syncBadge"
+- setAirplaneMode: disabled
+- runScript:
+    file: ../scripts/assert_reading.js
+    env:
+      API_URL: ${API_URL}
+- extendedWaitUntil:
+    notVisible:
+      id: "today.syncBadge"
+    timeout: 30000

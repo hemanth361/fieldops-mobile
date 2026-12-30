@@ -1,0 +1,18 @@
+appId: ${APP_ID}
+tags: [smoke]
+---
+- runFlow: _login.yaml
+- tapOn:
+    id: "today.row.${output.order}"
+- tapOn:
+    id: "order.recordReading"
+- tapOn:
+    id: "reading.input"
+- inputText: "47905"
+- assertVisible:
+    id: "reading.issue.possible_decimal_shift"
+- assertVisible:
+    text: ".*4790.5.*"
+- assertVisible:
+    id: "reading.submit"
+    enabled: false

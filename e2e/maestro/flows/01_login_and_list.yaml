@@ -1,0 +1,7 @@
+appId: ${APP_ID}
+tags: [smoke]
+---
+- runFlow: _login.yaml
+- assertVisible:
+    id: "today.row.${output.order}"
+- takeScreenshot: today

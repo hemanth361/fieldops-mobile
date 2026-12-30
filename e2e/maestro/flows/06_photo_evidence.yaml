@@ -1,0 +1,35 @@
+appId: ${APP_ID}
+tags: [camera]
+# Needs the emulator camera (-camera-back emulated). Shutter/done ids are AOSP Camera2's; vendor images differ.
+---
+- runFlow: _login.yaml
+- tapOn:
+    id: "today.row.${output.order}"
+- tapOn:
+    id: "order.recordReading"
+- tapOn:
+    id: "reading.photo"
+- runFlow:
+    when:
+      visible: "While using the app"
+    commands:
+      - tapOn: "While using the app"
+- tapOn:
+    id: "com.android.camera2:id/shutter_button"
+- tapOn:
+    id: "com.android.camera2:id/done_button"
+- assertVisible:
+    id: "reading.photoPreview"
+- tapOn:
+    id: "reading.input"
+- inputText: "4790.5"
+- hideKeyboard
+- tapOn:
+    id: "reading.submit"
+- assertVisible:
+    id: "order.screen"
+- runScript:
+    file: ../scripts/assert_reading.js
+    env:
+      API_URL: ${API_URL}
+      EXPECT_PHOTO: "yes"

@@ -1,0 +1,26 @@
+# Sub-flow: seed a technician and sign in. Used by every smoke flow.
+appId: ${APP_ID}
+---
+- runScript:
+    file: ../scripts/seed.js
+    env:
+      API_URL: ${API_URL}
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "login.screen"
+    timeout: 30000
+- tapOn:
+    id: "login.username"
+- inputText: ${output.tech}
+- tapOn:
+    id: "login.password"
+- inputText: "pw-maestro"
+- hideKeyboard
+- tapOn:
+    id: "login.submit"
+- extendedWaitUntil:
+    visible:
+      id: "today.screen"
+    timeout: 20000

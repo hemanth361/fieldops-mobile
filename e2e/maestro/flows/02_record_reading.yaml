@@ -1,0 +1,22 @@
+appId: ${APP_ID}
+tags: [smoke]
+---
+- runFlow: _login.yaml
+- tapOn:
+    id: "today.row.${output.order}"
+- tapOn:
+    id: "order.recordReading"
+- tapOn:
+    id: "reading.input"
+- inputText: "4790.5"
+- assertVisible:
+    id: "reading.consumption"
+- hideKeyboard
+- tapOn:
+    id: "reading.submit"
+- assertVisible:
+    id: "order.screen"
+- runScript:
+    file: ../scripts/assert_reading.js
+    env:
+      API_URL: ${API_URL}
