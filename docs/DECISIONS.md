@@ -61,3 +61,9 @@ rewrite before sending the reading. A failed photo holds back its order's later 
 attempts. Discarding a dead photo keeps the reading (photo_id null); retaking it moves the reference to the new
 op. The server returns 422 for any photo_id it did not issue to that technician, so a device path can never be
 stored as evidence. Uploads get a 15-minute timeout: 5 MB over 2G takes minutes, not 15 seconds.
+
+## D12. Device tests reset the backend; one backend per worker
+Unique technicians and orders isolate data, but the request log, chaos rules and token TTL are server-wide. Tests
+that count `/sync` calls would count another test's calls, and a test that sets a 1 s token TTL would leave it on
+for the rest of the run. Every device test now resets the backend once its app session has started clean. The cost:
+parallel workers need a backend each, which chaos rules already required.

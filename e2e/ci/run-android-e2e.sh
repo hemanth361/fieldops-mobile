@@ -4,13 +4,16 @@
 # share state (backend, Appium server, traps) lives in this one script instead.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-SUITE="${1:-smoke}"   # smoke | full
+TOOL="${1:?maestro or appium}"
+SUITE="${2:-smoke}"   # smoke | full
+BACKEND_PID="" APPIUM_PID=""
 ART="$ROOT/e2e/artifacts"
 mkdir -p "$ART"
 
 cleanup() {
   adb logcat -d > "$ART/logcat-full.txt" 2>/dev/null || true
-  kill "${BACKEND_PID:-0}" "${APPIUM_PID:-0}" 2>/dev/null || true
+  # never `kill 0`: that would signal the whole process group, emulator runner included
+  for pid in $BACKEND_PID $APPIUM_PID; do kill "$pid" 2>/dev/null || true; done
 }
 trap cleanup EXIT
 
@@ -22,15 +25,17 @@ until adb shell pm list packages >/dev/null 2>&1; do sleep 2; done
 for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global "$k" 0; done
 adb shell settings put system screen_off_timeout 1800000
 adb shell svc power stayon true
-adb install -r -g "$ROOT/app/android/app/build/outputs/apk/release/app-release.apk"
+adb install -r -g "${APK:-$ROOT/app/android/app/build/outputs/apk/release/app-release.apk}"
 echo "::endgroup::"
 
 echo "::group::backend"
 (cd "$ROOT/backend" && python -m uvicorn fieldops_api.app:app --host 0.0.0.0 --port 8000 > "$ART/backend.log" 2>&1) &
 BACKEND_PID=$!
-for i in $(seq 1 30); do curl -fs http://127.0.0.1:8000/health && break; sleep 1; done
+wait_http() { for _ in $(seq 1 60); do curl -fs "$1" >/dev/null && return 0; sleep 1; done; echo "no answer from $1"; return 1; }
+wait_http http://127.0.0.1:8000/health
 echo "::endgroup::"
 
+if [ "$TOOL" = "maestro" ]; then
 TAGS="smoke"; [ "$SUITE" = "full" ] && TAGS="smoke,camera"
 echo "::group::maestro ($TAGS)"
 export APP_ID=com.example.fieldops.e2e API_URL=http://127.0.0.1:8000
@@ -39,11 +44,13 @@ export APP_ID=com.example.fieldops.e2e API_URL=http://127.0.0.1:8000
   --format junit --output "$ART/maestro-junit.xml" --test-output-dir "$ART/maestro" \
   -e APP_ID="$APP_ID" -e API_URL="$API_URL"
 echo "::endgroup::"
+exit 0
+fi
 
 echo "::group::appium ($SUITE)"
 appium --base-path / --allow-insecure=adb_shell --log "$ART/appium.log" --log-level info &
 APPIUM_PID=$!
-for i in $(seq 1 30); do curl -fs http://127.0.0.1:4723/status >/dev/null && break; sleep 1; done
+wait_http http://127.0.0.1:4723/status
 export E2E_APP_ID=com.example.fieldops.e2e E2E_API_URL=http://127.0.0.1:8000 E2E_ARTIFACTS="$ART/appium"
 MARK="device and smoke"; [ "$SUITE" = "full" ] && MARK="device"
 cd "$ROOT/e2e/appium"

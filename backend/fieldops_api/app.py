@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import asyncio
 import os
+import time
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
@@ -159,6 +161,16 @@ if TEST_MODE:
     @app.get("/__test__/requests")
     def requests_log() -> dict:
         return {"requests": list(CHAOS.log)}
+
+    @app.get("/__test__/readings/{order_id}")
+    async def wait_for_reading(order_id: str, wait_s: float = 0) -> dict:
+        """Long poll: Maestro's JS sandbox has HTTP but no sleep, so the wait lives here."""
+        deadline = time.monotonic() + min(wait_s, 5)
+        while True:
+            found = [r for r in STORE.snapshot()["readings"] if r["work_order_id"] == order_id]
+            if found or time.monotonic() >= deadline:
+                return {"readings": found}
+            await asyncio.sleep(0.1)
 
     @app.get("/__test__/state")
     def state() -> dict:

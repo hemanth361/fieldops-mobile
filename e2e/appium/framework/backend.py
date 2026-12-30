@@ -6,6 +6,7 @@ import itertools
 import os
 import uuid
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import requests
@@ -19,21 +20,27 @@ def unique(prefix: str) -> str:
     return f"{prefix}-{worker}-{next(_counter)}-{uuid.uuid4().hex[:6]}"
 
 
+def _days_ago(n: int) -> str:
+    return (datetime.now(timezone.utc) - timedelta(days=n)).isoformat(timespec="seconds")
+
+
 def work_order(order_id: str | None = None, **over: Any) -> dict[str, Any]:
+    """Dates are relative: the app judges a reading against the days since the last one, so a fixed
+    last_read_at would change which warnings fire as the calendar moves on."""
     o = {
         "id": order_id or unique("wo"),
         "type": "read",
         "status": "on_site",
         "priority": "normal",
         "address": "14 Lake Rd, Sector 62, Noida",
-        "scheduled_for": "2026-12-29T09:00:00+05:30",
+        "scheduled_for": _days_ago(0),
         "meter": {
             "serial": "LG-E-000123",
             "type": "electric",
             "digits": 6,
             "decimals": 1,
             "last_reading": 4520.5,
-            "last_read_at": "2026-11-29T10:00:00+05:30",
+            "last_read_at": _days_ago(30),
             "avg_daily_use": 8.0,
         },
     }
@@ -77,6 +84,10 @@ class Backend:
             body["token_ttl_s"] = token_ttl_s
         self._post("/__test__/seed", body)
         return tech
+
+    def reset(self) -> None:
+        """Forget users, orders, the request log, chaos rules and the token TTL."""
+        self._post("/__test__/reset")
 
     def chaos(self, *rules: dict[str, Any]) -> None:
         self._post("/__test__/chaos", {"rules": list(rules)})

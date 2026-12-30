@@ -36,6 +36,9 @@ def driver(settings: Settings, backend: Backend, request: pytest.FixtureRequest)
     if settings.platform == "ios" and request.node.get_closest_marker("android_only"):
         pytest.skip("android_only")
     d = create_driver(settings, request.node.nodeid)
+    # after the session starts (the app is cleared, so nothing from the last test can still call in): the request
+    # log and token TTL are server-wide, and a 1 s TTL or an old /sync call must not leak into this test (D12)
+    backend.reset()
     if settings.record_video:
         with contextlib.suppress(Exception):  # not every driver/cloud supports recording
             d.start_recording_screen(timeLimit="300", bitRate="2000000")
