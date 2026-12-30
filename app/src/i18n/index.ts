@@ -36,6 +36,7 @@ const en = {
   'reading.openSettings': 'Open Settings',
   'reading.submit': 'Save reading',
   'reading.saved': 'Saved. It will sync when there is signal.',
+  'reading.saveError': 'Not saved. Your reading is still here: try again.',
   'sync.title': 'Sync',
   'sync.pending': 'Waiting: {n}',
   'sync.dead': 'Needs attention: {n}',

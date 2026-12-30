@@ -41,6 +41,7 @@
     "photo": "reading.photo",
     "submit": "reading.submit",
     "saved": "reading.saved",
+    "saveError": "reading.saveError",
     "photoPreview": "reading.photoPreview",
     "photoRemove": "reading.photoRemove",
     "photoError": "reading.photoError",

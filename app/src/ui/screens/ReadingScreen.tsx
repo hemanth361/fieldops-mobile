@@ -19,6 +19,7 @@ export function ReadingScreen({ orderId, onDone, pickPhoto }: { orderId: string;
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [camera, setCamera] = useState<'ok' | 'denied' | 'blocked'>('ok');
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState(false);
   const restored = useRef(false);
 
   // restore a draft once (app was killed mid-entry), then autosave every change
@@ -73,7 +74,17 @@ export function ReadingScreen({ orderId, onDone, pickPhoto }: { orderId: string;
     setPhoto(undefined);
   }
 
+  /** Saving is the one step that must never fail silently: say so and keep everything on screen (and in the draft). */
   async function submit() {
+    setSaveError(false);
+    try {
+      await save();
+    } catch {
+      setSaveError(true);
+    }
+  }
+
+  async function save() {
     // the photo goes first: the outbox uploads it, then rewrites the reading's local reference to the server id
     const photoOp = photo ? await svc.outbox.enqueue('photo', orderId, { ...photo }) : null;
     await svc.outbox.enqueue('reading', orderId, {
@@ -175,6 +186,11 @@ export function ReadingScreen({ orderId, onDone, pickPhoto }: { orderId: string;
             </View>
           ) : null}
         </View>
+      ) : null}
+      {saveError ? (
+        <Text testID={T.reading.saveError} style={s.error} accessibilityLiveRegion="assertive">
+          {t('reading.saveError')}
+        </Text>
       ) : null}
       <Button testID={T.reading.submit} label={t('reading.submit')} disabled={!canSave} onPress={submit} />
       {saved ? (

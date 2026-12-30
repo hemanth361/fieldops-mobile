@@ -1,9 +1,10 @@
 import * as ImagePicker from 'expo-image-picker';
 import { StatusBar } from 'expo-status-bar';
 import React, { useMemo } from 'react';
+import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
 import type { PickPhoto } from './src/core/photos';
 import { createServices } from './src/services/AppServices';
-import { asyncStorageKV, netInfoConnectivity } from './src/services/adapters';
+import { asyncStorageKV, deviceRandomBytes, netInfoConnectivity } from './src/services/adapters';
 import { expoPhotoFiles } from './src/services/photoFiles';
 import { Root } from './src/ui/navigation';
 
@@ -22,11 +23,11 @@ const pickPhoto: PickPhoto = async () => {
 };
 
 export default function App() {
-  const services = useMemo(() => createServices({ baseUrl: API_URL, kv: asyncStorageKV, net: netInfoConnectivity(), photos: expoPhotoFiles }), []);
+  const services = useMemo(() => createServices({ baseUrl: API_URL, kv: asyncStorageKV, net: netInfoConnectivity(), randomBytes: deviceRandomBytes, photos: expoPhotoFiles }), []);
   return (
-    <>
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
       <StatusBar style="dark" />
       <Root services={services} pickPhoto={pickPhoto} />
-    </>
+    </SafeAreaProvider>
   );
 }

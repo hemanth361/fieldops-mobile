@@ -147,6 +147,24 @@ describe('ReadingScreen', () => {
     expect(services.outbox.list()[0].payload).toMatchObject({ value: 4790.5, read_at: '2026-12-29T04:00:00.000Z', override_reason: null });
   });
 
+  it('a save that fails says so, keeps the reading, and works on retry', async () => {
+    const { services } = await makeServices();
+    await services.orders.refresh(NOW);
+    const onDone = jest.fn();
+    // what every phone did before D13: the id generator threw inside enqueue and the tap did nothing
+    const enqueue = jest.spyOn(services.outbox, 'enqueue').mockRejectedValueOnce(new TypeError("Cannot read property 'getRandomValues' of undefined"));
+    renderWith(services, <ReadingScreen orderId="wo-1" onDone={onDone} />);
+    fireEvent.changeText(screen.getByTestId(T.reading.input), '4790.5');
+    fireEvent.press(screen.getByTestId(T.reading.submit));
+    expect(await screen.findByTestId(T.reading.saveError)).toBeOnTheScreen();
+    expect(onDone).not.toHaveBeenCalled();
+    expect(screen.getByTestId(T.reading.input).props.value).toBe('4790.5');
+    fireEvent.press(screen.getByTestId(T.reading.submit));
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+    expect(screen.queryByTestId(T.reading.saveError)).toBeNull();
+    expect(enqueue).toHaveBeenCalledTimes(2);
+  });
+
   it('hard error blocks save', async () => {
     await open();
     fireEvent.changeText(screen.getByTestId(T.reading.input), '4790.55');

@@ -1,6 +1,5 @@
 import { ApiClient, type Fetch } from '../core/api';
 import { TokenManager } from '../core/auth';
-import { cryptoBytes } from '../core/ids';
 import { apiTransport, Outbox } from '../core/outbox';
 import { type PhotoFiles, sweepOrphans } from '../core/photos';
 import { type Clock, type KV, systemClock } from '../core/types';
@@ -24,7 +23,8 @@ export interface ServiceDeps {
   net: Connectivity;
   clock?: Clock;
   fetch?: Fetch;
-  randomBytes?: (n: number) => Uint8Array;
+  /** Required on purpose: a default that used Node's `crypto` passed every Jest test and threw on every phone (D13). */
+  randomBytes: (n: number) => Uint8Array;
   syncIntervalMs?: number;
   photos?: PhotoFiles;
 }
@@ -35,7 +35,7 @@ export function createServices(d: ServiceDeps): Services {
   let api!: ApiClient;
   const tokens = new TokenManager(d.kv, (rt) => api.refreshCall(rt));
   api = new ApiClient({ baseUrl: d.baseUrl, fetch: d.fetch, clock }, tokens);
-  const outbox = new Outbox(d.kv, clock, d.randomBytes ?? cryptoBytes);
+  const outbox = new Outbox(d.kv, clock, d.randomBytes);
   const orders = new OrderRepository(api, outbox, d.kv);
   const photos = d.photos;
   const transport = apiTransport((m, p, b, h, t) => api.request(m, p, b, h, t), photos && ((uri) => photos.body(uri)));

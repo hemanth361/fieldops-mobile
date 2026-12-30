@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useContext, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Text, TextInput, View } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { HttpError, NetworkError } from '../../core/errors';
 import { t } from '../../i18n';
 import { useServices } from '../AppContext';
@@ -9,6 +10,7 @@ import { s } from '../theme';
 
 export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
   const { api, orders, clock } = useServices();
+  const top = useContext(SafeAreaInsetsContext)?.top ?? 0; // no navigation header here to keep us below the status bar
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -29,7 +31,7 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
   }
 
   return (
-    <KeyboardAvoidingView testID={T.login.screen} style={s.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView testID={T.login.screen} style={[s.screen, { paddingTop: 16 + top }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Text style={s.h1} accessibilityRole="header">
         {t('login.title')}
       </Text>
