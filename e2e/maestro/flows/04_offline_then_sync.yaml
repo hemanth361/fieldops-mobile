@@ -1,5 +1,8 @@
 appId: ${APP_ID}
 tags: [smoke]
+# whatever happens here, the next flow needs the network back
+onFlowComplete:
+  - setAirplaneMode: disabled
 ---
 - runFlow: _login.yaml
 - setAirplaneMode: enabled
@@ -17,6 +20,8 @@ tags: [smoke]
 - hideKeyboard
 - tapOn:
     id: "reading.submit"
+- assertVisible:
+    id: "order.screen"
 - back
 - assertVisible:
     id: "today.syncBadge"

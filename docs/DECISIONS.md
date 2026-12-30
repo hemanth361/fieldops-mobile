@@ -67,3 +67,9 @@ Unique technicians and orders isolate data, but the request log, chaos rules and
 that count `/sync` calls would count another test's calls, and a test that sets a 1 s token TTL would leave it on
 for the rest of the run. Every device test now resets the backend once its app session has started clean. The cost:
 parallel workers need a backend each, which chaos rules already required.
+
+## D13. Platform services are required constructor arguments, never defaults
+`createServices` used to fall back to `globalThis.crypto` for random bytes. The default passed every Jest test,
+because Node has that global, and threw on every phone, because Hermes does not. A default that only works in the
+test runtime hides the gap between the two. `randomBytes` is now required, so TypeScript asks the composition root
+for it, and a test scans app code for globals that exist in Node only.

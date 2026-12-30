@@ -17,8 +17,13 @@
   - Totals: backend 40, app core 130 (97.8% statements / 91% branches), app UI 32, e2e framework 25, 37 device tests collected, 6 Maestro flows (camera flow nightly). tsc and ruff clean. Device runs still unverified until the repo is pushed.
 - 2026-12-30 M9 published. All local suites green before the push (backend 40, core 130, UI 32, framework 25, 37 device tests collected). Fixed by reading the never-run device path while the first CI run was building:
   - `appium driver install uiautomator2` now resolves to a driver that needs a newer Appium major than `appium@2`. Both are pinned (2.19.0 + 4.2.9).
-  - Maestro's JS sandbox has no `java.lang.Thread`, so the "wait for the reading" script could only throw. The wait moved to a long-poll endpoint in the test control plane.
-  - Three test-isolation bugs only a full device run would show: a 1 s token TTL stayed on for every later test, and two request-count assertions counted other tests' calls. Each device test now resets the backend (D12).
+  - Maestro's "wait for the reading" script slept through `java.lang.Thread`, which its JS sandbox is not documented to expose. The wait moved to a long-poll endpoint in the test control plane.
+  - Test-isolation bugs only a full device run would show: a 1 s token TTL stayed on for every later test, and the tests that count requests also counted other tests' calls. Each device test now resets the backend (D12).
   - Seed dates were fixed, so usage warnings would have changed by themselves in about six months. They are relative now.
   - The CI script's cleanup could run `kill 0` and signal its whole process group.
   - CI: APK build is its own cached job; Maestro and Appium run in parallel on separate emulators.
+- 2026-12-30 First emulator run (CI run 52782644238): the release APK built in 7 minutes and the app started, signed in and validated readings. 3 of 5 Maestro flows and 1 of 4 Appium smoke tests passed. The failures:
+  - **Product bug: Save reading did nothing on a real device.** Idempotency keys came from the global `crypto`, which Node has and Hermes does not, so `enqueue` threw inside an unhandled promise. All 162 Jest tests passed because the harness injected its own bytes and Node has `crypto` anyway. Fixed with expo-crypto, a required `randomBytes` dependency, a visible "Not saved" error with retry, and a test that rejects Node-only globals in app code (D13).
+  - The offline Maestro flow failed on that bug and left airplane mode on, which failed the next flow too. It now restores the network in `onFlowComplete`.
+  - The Appium camera helper sent its fallback key before the camera app had opened and then never pressed the shutter. It waits for the shutter now, and shoots again if a tap is swallowed.
+  - The login title sat under the status bar; the screen now uses the safe-area inset.

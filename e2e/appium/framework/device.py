@@ -112,16 +112,18 @@ class Device:
                     return True
             return False
 
-        deadline = time.monotonic() + timeout_s
-        shot = False
-        while time.monotonic() < deadline:
-            if not shot:
-                shot = tap_first(self.CAMERA_SHUTTER_IDS)
-                if not shot:
-                    self.d.press_keycode(27)  # KEYCODE_CAMERA: works when the shutter id is unknown
-                    shot = True
-            elif tap_first(self.CAMERA_DONE_IDS):
+        start = time.monotonic()
+        shot_at: float | None = None
+        while (now := time.monotonic()) < start + timeout_s:
+            if tap_first(self.CAMERA_DONE_IDS):
                 return
+            if shot_at is None or now - shot_at > 5:  # the preview can swallow a tap while it is starting: shoot again
+                if tap_first(self.CAMERA_SHUTTER_IDS):
+                    shot_at = now
+                elif now - start > timeout_s / 2:
+                    # only once the camera app has had time to open: sent earlier, the key goes to our own app
+                    self.d.press_keycode(27)  # KEYCODE_CAMERA: works when the shutter id is unknown
+                    shot_at = now
             time.sleep(0.5)
         raise TimeoutError("system camera did not return a photo; is the emulator camera enabled?")
 

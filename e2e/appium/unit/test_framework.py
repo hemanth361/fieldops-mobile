@@ -266,3 +266,47 @@ def test_tap_waits_for_enabled_then_times_out_clearly():
 def test_device_refuses_android_only_ops_on_ios():
     with pytest.raises(NotSupported, match="android_only"):
         Device(object(), "ios", "x").set_offline(True)
+
+
+class _CameraDriver:
+    """Camera app that opens late and swallows the first shutter tap, as the emulator does."""
+
+    def __init__(self, clock, opens_at: float, swallow: int = 0, known_ids: bool = True):
+        self.clock, self.opens_at, self.swallow, self.known = clock, opens_at, swallow, known_ids
+        self.shot, self.accepted, self.keys_before_open = False, False, 0
+
+    def find_elements(self, _how, rid):
+        if self.clock[0] < self.opens_at:
+            return []
+        if rid == "com.android.camera2:id/shutter_button" and self.known and not self.shot:
+            return [_El(self._shoot)]
+        if rid == "com.android.camera2:id/done_button" and self.shot:
+            return [_El(lambda: setattr(self, "accepted", True))]
+        return []
+
+    def _shoot(self):
+        if self.swallow:
+            self.swallow -= 1
+        else:
+            self.shot = True
+
+    def press_keycode(self, _code):
+        if self.clock[0] < self.opens_at:
+            self.keys_before_open += 1
+        else:
+            self.shot = True
+
+
+class _El:
+    def __init__(self, fn):
+        self.click = fn
+
+
+@pytest.mark.parametrize(("swallow", "known_ids"), [(0, True), (1, True), (0, False)])
+def test_camera_helper_waits_for_the_camera_app_and_retries(monkeypatch, swallow, known_ids):
+    clock = [0.0]
+    monkeypatch.setattr("framework.device.time.monotonic", lambda: clock[0])
+    monkeypatch.setattr("framework.device.time.sleep", lambda s: clock.__setitem__(0, clock[0] + s))
+    d = _CameraDriver(clock, opens_at=4, swallow=swallow, known_ids=known_ids)
+    Device(d, "android", "app").take_photo_with_system_camera()
+    assert d.accepted and d.keys_before_open == 0
